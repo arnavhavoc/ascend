@@ -15,6 +15,7 @@ import { scheduleView } from './views/schedule.js';
 import { mobilityView } from './views/mobility.js';
 import { photosView, resetPhotoCache } from './views/photos.js';
 import { coachView, startRoasts, stopRoasts } from './views/coach.js';
+import { inboxView } from './views/inbox.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -34,6 +35,7 @@ route('profile', profileView, { tab: 'profile' });
 route('library', libraryView, { tab: 'profile' });
 route('exercise', exercisePage, { tab: '' });
 route('coach', coachView, { tab: 'home' });
+route('inbox', inboxView, { tab: 'home' });
 
 setNavRenderer(tab => {
   if (!tab && tab !== '') { nav.classList.add('hidden'); return; }

@@ -95,17 +95,19 @@ export function buildContext({ focusExId = null, includeLifts = true } = {}) {
   const planned = p.routine.filter(d => !d.rest).length;
   const thisWeek = sess.filter(s => s.date >= mon);
   const last28 = sess.filter(s => s.date >= iso(addDays(today, -28)));
+  const joined = iso(new Date(p.createdAt || Date.now()));
+  const ageDays = Math.max(0, Math.round((parseISO(iso()) - parseISO(joined)) / 864e5));
   const daysSinceLast = sess.length ? Math.round((parseISO(iso()) - parseISO(sess[0].date)) / 864e5) : null;
 
   // adherence: last 4 full weeks
   const weeks = [];
   for (let i = 1; i <= 4; i++) {
     const ws = iso(addDays(mondayOf(today), -7 * i)), we = iso(addDays(mondayOf(today), -7 * i + 6));
-    weeks.push(sess.filter(s => s.date >= ws && s.date <= we).length);
+    weeks.push(we < joined ? 'before joining' : sess.filter(s => s.date >= ws && s.date <= we).length);
   }
   // missed planned days this week so far
   const missed = [];
-  for (let d = new Date(parseISO(mon)); iso(d) < iso(); d = addDays(d, 1)) {
+  for (let d = new Date(parseISO(mon > joined ? mon : joined)); iso(d) < iso(); d = addDays(d, 1)) {
     const r = p.routine[d.getDay()];
     if (!r.rest && !sess.some(s => s.date === iso(d))) missed.push(`${DOW_LONG[d.getDay()]} (${r.name})`);
   }
@@ -141,7 +143,7 @@ export function buildContext({ focusExId = null, includeLifts = true } = {}) {
   const wu = warmupFor(day).flatMap(g => g.items), md = mobDone();
 
   const ctx = {
-    athlete: { name: p.name, units: u, goal_weight: p.goalWeight, height_cm: p.heightCm, member_since: new Date(p.createdAt || Date.now()).toISOString().slice(0, 10) },
+    athlete: { name: p.name, units: u, goal_weight: p.goalWeight, height_cm: p.heightCm, member_since: joined, account_age_days: ageDays, new_user: ageDays < 7 && sess.length < 3 },
     today: { date: iso(), weekday: DOW_LONG[dow], planned: day.rest ? 'Rest day' : `${day.name}: ` + day.exercises.map(e => `${exById(e.exId).name} ${e.sets}x${e.repMin}-${e.repMax}`).join(', '),
       trained_today: !!sess.find(s => s.date === iso()), workout_in_progress: !!S.active, warmup_done: `${wu.filter(m => md.has(m.id)).length}/${wu.length}` },
     split: p.routine.map((d, i) => `${DOW_LONG[i].slice(0, 3)}=${d.rest ? 'Rest' : d.name}`).join(', '),
@@ -184,6 +186,7 @@ Rules:
 - Be specific and actionable: exact weights in ${S.profile.units}, reps, sets, grams of protein, calories.
 - Evidence-based only. Typical defaults: 1.6–2.2 g/kg protein, 10–20 hard sets/muscle/week, add load once the top of the rep range is hit on all sets, deload after 2–3 stalled sessions.
 - Safety: for pain/injury, chest pain, dizziness, eating disorders, or medication questions — give brief general guidance and tell them to see a professional. No steroids/PED protocols.
+- Fairness: never count days or weeks before member_since against them ("before joining" = not applicable). If new_user is true, don't roast their history — set the standard for the week ahead instead.
 - Stay in scope: fitness, training, nutrition, recovery, motivation. Politely refuse anything else in one sentence.
 - Use short paragraphs and bullet points. Markdown **bold** is allowed. No tables. No emojis except at most one.`;
 }
@@ -191,20 +194,20 @@ Rules:
 // ───────── 1) Coach chat
 export async function chat(history, message, signal) {
   const ctx = buildContext();
-  const system = persona() + `\n\nATHLETE DATA (live, JSON):\n${ctxText(ctx)}\n\nAnswer the athlete's message. Keep replies under 180 words unless they ask for a plan or detail.`;
+  const system = persona() + `\n\nATHLETE DATA (live, JSON):\n${ctxText(ctx)}\n\nAnswer the athlete's actual question FIRST, directly and fully (e.g. "what is X" → explain X with technique and programming tips). Bring in their data only when it's relevant to the question, and keep any jab to one short line at the end. Keep replies under 180 words unless they ask for a plan or detail.`;
   return generate({ system, history: history.slice(-12), prompt: message, temperature: 0.7, maxTokens: 900, signal });
 }
 
 // ───────── 2) Daily brief (Home tile)
 const BRIEF_SCHEMA = `Return ONLY JSON:
-{"headline": string (max 9 words, punchy),
+{"headline": string (max 7 words, punchy),
  "score": integer 0-100 (overall progress & discipline grade),
- "verdict": string (2 sentences: honest overall assessment with real numbers),
- "wins": string[] (1-3 short items, specific),
- "fix": string[] (1-3 short items: what went wrong / weak points, specific),
- "today": string (1-2 sentences: exactly what to do today given the plan),
- "nutrition": string (1 sentence, concrete),
- "quote": string (one savage/motivating line, max 20 words)}`;
+ "verdict": string (max 28 words: honest overall assessment with real numbers),
+ "wins": string[] (1-3 items, max 7 words each, specific),
+ "fix": string[] (1-3 items, max 7 words each: what went wrong / weak points),
+ "today": string (max 20 words: exactly what to do today given the plan),
+ "nutrition": string (max 14 words, concrete numbers),
+ "quote": string (one savage/motivating line, max 14 words)}`;
 
 export function briefSig() {
   const s = S.sessions[0];
@@ -241,6 +244,24 @@ Return ONLY JSON: {"captions": string[8]}`;
   const out = await generate({ system, prompt: 'DATA:\n' + ctxText(buildContext({ includeLifts: true })), json: true, temperature: 1.1, maxTokens: 700 });
   const caps = (out.captions || []).filter(x => typeof x === 'string' && x.trim()).slice(0, 10);
   store('roast', sig, caps); return caps;
+}
+
+// ───────── 4b) On-demand motivation (notification inbox)
+const MOTIVE = {
+  roast: 'one SAVAGE negative-motivation line: brutal callout from their DATA (missed days, stalled lifts, weight vs goal) or the person they could have been. Adrenaline, not despair.',
+  hype: 'one HYPE line: high-energy, aggressive positive motivation referencing a real win or goal from their DATA.',
+  discipline: 'one hard DISCIPLINE quote in the style of a stoic drill sergeant (original, not a famous quote).',
+};
+export async function motivate(kind = 'roast', avoid = []) {
+  const system = persona(kind === 'roast' ? 'savage' : 'hard') + `
+
+TASK: Write ${MOTIVE[kind] || MOTIVE.roast}
+Max 20 words. No hashtags, no quotation marks, no emojis. Do NOT insult protected traits or encourage self-harm or starving.
+Do not repeat or closely paraphrase any of these: ${JSON.stringify(avoid.slice(0, 12))}
+Return ONLY JSON: {"text": string}`;
+  const out = await generate({ system, prompt: 'DATA:\n' + ctxText(buildContext({ includeLifts: true })), json: true, temperature: 1.1, maxTokens: 120 });
+  if (!out?.text) throw new AIError('No line came back — try again.', 'empty');
+  return String(out.text).trim();
 }
 
 // ───────── 5) Weekly weight report

@@ -27,10 +27,11 @@ A mobile-first web app (installable PWA) for following your weekly routine at th
   - Time ranges: 1M, 3M, 6M, 1Y, or all.
 - **Photos.** Profile picture, plus progress photos with front/side/back tags, a timeline, a full-screen viewer and a before/after compare slider. Photos are compressed in the browser and stored privately in Firestore. This stays on the free plan; Firebase Storage would need the paid Blaze plan.
 - **AI coach (Google Gemini, free key).** Everything uses your real training data:
-  - **Daily Brief** tile on Home: a 0–100 score, a verdict, wins, what to fix, today's job, a nutrition tip and a quote.
-  - A **chat coach** for workouts, diet, muscles and recovery that knows your logs, PRs, stalls and bodyweight.
+  - **Daily Brief** bento grid on Home: a 0–100 score, a verdict, wins, what to fix, today's job, a nutrition tip and a quote.
+  - A futuristic **chat coach** with an animated orb, starter cards, voice input, and copy/share/regenerate. It handles workouts, diet, muscles and recovery, and knows your logs, PRs, stalls and bodyweight.
   - An **AI target** button on every lift. It suggests weight × reps for today from your last sessions, and one tap applies it.
   - A **weekly weight report** on Progress, covering the trend, rate per week, the action to take, and an estimated time to reach your goal.
+  - **Bell inbox.** Every notification is saved here, plus **Roast me / Hype me / Discipline** buttons for an instant line. Workout history moved to the rewind icon next to it.
   - **Savage roast notifications** (tone can be mild, hard or savage). They appear as an in-app banner, or a system notification if the app is in the background. With no push server, they only fire while the app is open or recently backgrounded.
   - To set it up, go to **Profile → AI coach**, paste a key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey), then tap **Save & test**. The key is saved only in your private account data. It is never in the code, and it's removed from JSON backups.
 - **History.** A calendar plus a list. Open any workout to view, edit, or delete it, or change its date.

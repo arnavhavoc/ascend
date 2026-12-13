@@ -16,6 +16,8 @@ const MAP = {
   run: 'workout-run', checkCircle: 'checkmark-circle-02', stretch: 'workout-stretching', warmup: 'workout-warm-up',
   shoe: 'running-shoes', activity: 'activity-01', chat: 'bubble-chat', hourglass: 'hourglass', sparkles: 'sparkles',
   walk: 'walking', sun: 'sun-03', image: 'image-01',
+  send: 'sent', rewind: 'history', quote: 'quote-down', brain: 'ai-brain-01', bellOff: 'notification-off-01',
+  thumbUp: 'thumbs-up', mic: 'mic-01', nutrition: 'apple', bulb: 'idea-01',
 };
 
 const names = [...new Set(Object.values(MAP))];

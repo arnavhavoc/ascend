@@ -9,6 +9,7 @@ import { esc, iso, mondayOf, DOW_LONG, fmtNum, fmtBig, fmtDur, daysAgo, fmtClock
 import { go } from '../router.js';
 import { avatarHTML, changeAvatar } from './photos.js';
 import { briefCardHTML, mountBrief } from './coach.js';
+import { unread } from '../inbox.js';
 
 const DAY_ICON = { push: 'dumbbell', pull: 'muscle', legs: 'run', upper: 'dumbbell', lower: 'run', rest: 'moon' };
 const dayIcon = d => d.rest ? 'moon' : DAY_ICON[Object.keys(DAY_ICON).find(k => d.name.toLowerCase().includes(k))] || 'dumbbell';
@@ -47,7 +48,8 @@ export function homeView(el) {
     <div class="hello">
       ${avatarHTML(44, 'data-avatar role="button" aria-label="Change profile photo"')}
       <div class="who grow"><small>Welcome Back!</small><b>${esc(p.name || S.user.name)}</b></div>
-      <button class="icon-btn" data-go="#/history" aria-label="History">${ic('bell')}</button>
+      <button class="icon-btn" data-go="#/history" aria-label="Workout history">${ic('rewind')}</button>
+      <button class="icon-btn bell" data-go="#/inbox" aria-label="Notifications">${ic('bell')}<span class="badge" data-bellbadge ${unread() ? '' : 'hidden'}>${unread() > 9 ? '9+' : unread()}</span></button>
     </div>
 
     <div class="search-row">
