@@ -64,7 +64,7 @@ export function progressView(el) {
   const goal = S.profile.goalWeight;
 
   el.innerHTML = `
-    <div class="top"><div class="spacer"></div><h2>Progress</h2><button class="icon-btn" data-go="#/history" aria-label="History">${ic('history')}</button></div>
+    <div class="top"><button class="icon-btn" data-go="#/home" aria-label="Back">${ic('back')}</button><h2>Progress</h2><button class="icon-btn" data-go="#/history" aria-label="History">${ic('history')}</button></div>
     <div class="seg">${Object.keys(RANGES).map(r => `<button class="${r === range ? 'on' : ''}" data-range="${r}">${r}</button>`).join('')}</div>
 
     <div class="tiles">

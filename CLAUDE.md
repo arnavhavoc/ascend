@@ -21,15 +21,19 @@ js/db.js                storage/auth adapter — Firebase OR localStorage, same 
 js/store.js             in-memory state `S` + derived queries (last performance, PRs, e1RM series, suggestions, sets/muscle)
 js/ui.js                toast, openSheet/menuSheet/confirmSheet/promptSheet, thumb(), beep/vibrate, wake lock, download
 js/charts.js            dependency-free SVG lineChart / barChart with hover tooltips
-js/icons.js             inline SVG icon set: ic('name')
+js/icons.js             AUTO-GENERATED Hugeicons (MIT) set: ic('name') — edit MAP in tools/build-icons.mjs
+js/mobility.js          warm-up, day add-ons (push/pull/legs/upper/lower), ramp-up %s, stretches, recovery
 js/util.js              dates (local ISO yyyy-mm-dd), formatting, e1rm (Epley), esc()
 js/routine.js           DEFAULT_ROUTINE (index = JS weekday, 0 = Sunday)
 js/exercises.js         AUTO-GENERATED library: do not hand-edit (see tools/)
 js/views/*.js           one module per screen; each view is fn(el, arg) → optional cleanup()
+                        home · programs (Workout tab) · schedule · progress/history/session · profile/library
+                        plan (editor) · workout (logger) · mobility (warm-up/stretch/recovery) · exercise · auth
 sw.js                   service worker: shell network-first, exercise images cache-first
 firestore.rules         per-user access rules (users/{uid}/**)
 tools/build-exercises.mjs   regenerates js/exercises.js from free-exercise-db JSON (curated IDS, NAMES, CUES)
 tools/make-icons.mjs        regenerates icons/*.png with zero deps
+tools/build-icons.mjs       regenerates js/icons.js from Hugeicons via the Iconify API
 ```
 
 ### View conventions
@@ -43,6 +47,7 @@ tools/make-icons.mjs        regenerates icons/*.png with zero deps
   - `routine[d]` = `{ name, rest, exercises: [{ k, exId, sets, repMin, repMax, rest, ss, note }] }`. `ss` is a superset letter; consecutive exercises sharing it form one superset.
 - `users/{uid}/sessions/{id}`: `{ id, date, dayIdx, name, notes, startedAt, endedAt, duration, volume, exercises: [{ exId, repMin, repMax, rest, ss, note, planK, sets: [{ w, r, type: 'n'|'w'|'d', done }] }] }`. Only completed sets are saved. Warm-ups (`type 'w'`) are excluded from volume, PRs and suggestions.
 - `users/{uid}/weights/{date}`: `{ date, w, bf, waist, t }`.
+- **Mobility ticks** are per-day in localStorage (`ascend_mob_<uid>_<date>`), not synced.
 - The **in-progress workout** (`S.active`) lives only in localStorage (`ascend_active_<uid>`), so it survives reloads and works offline. It's written to the DB only when finished.
 - localStorage keys are prefixed `ascend_`. Backup JSON has `app: 'ascend'`.
 - `exId` refers to free-exercise-db IDs (e.g. `Dumbbell_Bench_Press`) or `custom_<id>`. `exById()` must tolerate unknown IDs.
@@ -58,7 +63,10 @@ tools/make-icons.mjs        regenerates icons/*.png with zero deps
 
 ## Design language
 
-Dark UI (`--bg #0a0a0b`, cards `#151517`) with a single lime accent (`--acc #c8f03c`) and Inter font. Visual reference: modern fitness app mockups with rounded 22px cards, pill chips, a floating bottom nav with a central FAB, and lime hero cards. Charts are single-series in the accent color: 2px lines, rounded bar tops, recessive grid, and a tooltip on hover/touch. Keep new UI consistent with the tokens in `:root`. Don't add new accent colors; use `--warn` and `--danger` only for status.
+**The UI must match the reference mockups exactly** (black + lime fitness app: Home with Health-grade card, Workout program list, Schedule with date strip / Today's Focus / Today's Plan). Nav: Home · Workout · Progress (glowing lime FAB) · Schedule · Profile. Tokens in `:root` were colour-sampled from the mockups — reuse them, don't invent new ones. Photos are greyscale (`filter: grayscale(1)`). Icons: Hugeicons stroke 1.5.
+
+
+Black UI (`--bg #0a0909`, cards `#1a1819`, raised `#232122`) with a single lime accent (`--acc #c6e421`, ink `#0b0d02`) and Inter font. Visual reference: modern fitness app mockups with rounded 22px cards, pill chips, a floating bottom nav with a central FAB, and lime hero cards. Charts are single-series in the accent color: 2px lines, rounded bar tops, recessive grid, and a tooltip on hover/touch. Keep new UI consistent with the tokens in `:root`. Don't add new accent colors; use `--warn` and `--danger` only for status.
 
 ## Credits / licensing
 

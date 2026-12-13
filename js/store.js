@@ -197,3 +197,15 @@ export function weekKey(dateStr) {
   const d = new Date(y, m - 1, dd); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   return iso(d);
 }
+
+// ───────── mobility checklist (per day, local — it's a quick tick-list, not history)
+const mobKey = d => `ascend_mob_${S.user?.uid}_${d}`;
+export function mobDone(date = iso()) { try { return new Set(JSON.parse(localStorage.getItem(mobKey(date)) || '[]')); } catch { return new Set(); } }
+export function toggleMob(id, date = iso()) {
+  const s = mobDone(date); s.has(id) ? s.delete(id) : s.add(id);
+  localStorage.setItem(mobKey(date), JSON.stringify([...s])); return s.has(id);
+}
+export function setMob(ids, on, date = iso()) {
+  const s = mobDone(date); ids.forEach(i => on ? s.add(i) : s.delete(i));
+  localStorage.setItem(mobKey(date), JSON.stringify([...s]));
+}

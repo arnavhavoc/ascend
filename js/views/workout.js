@@ -1,5 +1,6 @@
 // Live workout logger (also used to edit a past session).
-import { S, exById, lastPerformance, suggestion, saveActive, putSession, detectPRs, saveProfile, sessionVolume, sessionSets } from '../store.js';
+import { S, exById, lastPerformance, suggestion, saveActive, putSession, detectPRs, saveProfile, sessionVolume, sessionSets, mobDone } from '../store.js';
+import { warmupFor, rampFor, RAMP_UP } from '../mobility.js';
 import { ic } from '../icons.js';
 import { openSheet, menuSheet, confirmSheet, promptSheet, toast, thumb, beep, vibrate, keepAwake, unlockAudio } from '../ui.js';
 import { pickExercises, exerciseSheet, muscleLine } from './exercise.js';
@@ -59,6 +60,14 @@ export function workoutView(el, arg) {
     </div>`;
   }
 
+  function rampHTML(e, idx) {
+    if (editing || idx !== 0 || e.rampAdded || e.sets.some(s => s.done)) return '';
+    const sug = suggestion(e); const ref = num(sug?.w) ?? num(e.sets[0]?.w) ?? num(e.sets[0]?.pw);
+    const steps = rampFor(ref, +S.profile.increment || 2.5);
+    return `<div class="ramp"><div class="ramp-h">${ic('flame')} <span class="grow">Ramp-up sets first${ref ? ` — for ${fmtNum(ref)} ${esc(u)}` : ''}</span><button class="link-btn" data-addramp>Add as warm-ups</button></div>
+      <div class="ramp-steps">${steps.map((st, i) => `<div><b>${st.w != null ? fmtNum(st.w) + ' ' + esc(u) : '~' + st.pct + '%'}</b>× ${st.reps}<br><span class="tiny dim">${st.pct}%</span></div>`).join('')}</div></div>`;
+  }
+
   function cardHTML(e, idx) {
     const ex = exById(e.exId);
     const sug = editing ? null : suggestion(e);
@@ -73,12 +82,24 @@ export function workoutView(el, arg) {
       </div>
       ${e.note ? `<div class="wx-note">${ic('note')}<span>${esc(e.note)}</span></div>` : ''}
       ${sug ? `<div class="wx-hint ${sug.kind === 'up' ? 'up' : ''}">${ic(sug.kind === 'up' ? 'zap' : 'info')}<span class="grow">${esc(sug.text)}</span>${sug.w ? `<button class="link-btn" data-apply="${sug.w}">Apply</button>` : ''}</div>` : ''}
+      ${rampHTML(e, idx)}
       <div class="sets">
         <div class="set-h"><span>Set</span><span>Previous</span><span>${esc(u)}</span><span>Reps</span><span></span></div>
         ${e.sets.map((s, i) => setRow(e, s, i)).join('')}
       </div>
       <div class="wx-foot"><button data-add>${ic('plus')} Add set</button><button data-rm ${e.sets.length < 2 ? 'disabled' : ''}>${ic('minus')} Remove set</button></div>
     </section>`;
+  }
+
+  function warmCard() {
+    if (editing) return '';
+    const day = S.profile.routine[W.dayIdx]; const items = warmupFor(day).flatMap(g => g.items);
+    const d = mobDone(), n = items.filter(m => d.has(m.id)).length, all = n === items.length;
+    return `<div class="wu-card tap ${all ? 'done' : ''}" data-warm>
+      <div class="ic">${ic(all ? 'check' : 'warmup')}</div>
+      <div class="grow"><b>${all ? 'Warm-up complete' : 'Warm-up first'}</b><span>${n}/${items.length} moves · general + ${esc(day.name)} prep</span>
+        <div class="mini-bar"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div></div>
+      ${ic('chevR')}</div>`;
   }
 
   function draw() {
@@ -93,6 +114,7 @@ export function workoutView(el, arg) {
         </div>
         <div class="progress"><i style="width:${pct}%"></i></div>
       </div>
+      ${warmCard()}
       ${W.exercises.length ? W.exercises.map(cardHTML).join('') : `<div class="empty"><div class="big">${ic('dumbbell')}</div><p>No exercises yet. Add some to get going.</p></div>`}
       <div class="stack" style="margin-top:14px">
         <button class="btn block" data-addex>${ic('plus')} Add exercise</button>
@@ -114,7 +136,7 @@ export function workoutView(el, arg) {
     const left = (W.restEnd - Date.now()) / 1000, over = left <= 0, total = W.restTotal || 1;
     const frac = Math.max(0, Math.min(1, left / total)), C = 2 * Math.PI * 21;
     box.innerHTML = `<div class="rest-bar ${over ? 'over' : ''}">
-      <div class="ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="#2a2a2f" stroke-width="4"/><circle cx="24" cy="24" r="21" fill="none" stroke="${over ? '#ffb547' : '#c8f03c'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg></div>
+      <div class="rring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="#2c2a2b" stroke-width="4"/><circle cx="24" cy="24" r="21" fill="none" stroke="${over ? '#ffb547' : '#c6e421'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/></svg></div>
       <div class="grow"><div class="lbl">${over ? 'Rest over — go!' : 'Resting'}</div><div class="t">${over ? '+' : ''}${fmtClock(Math.abs(left))}</div></div>
       <button class="btn sm" data-rest="-15">−15</button><button class="btn sm" data-rest="15">+15</button>
       <button class="icon-btn sm" data-rest="skip" aria-label="Skip rest">${ic('x')}</button></div>`;
@@ -169,6 +191,7 @@ export function workoutView(el, arg) {
 
   el.onclick = async ev => {
     const t = ev.target;
+    if (t.closest('[data-warm]')) { go('#/mobility/' + W.dayIdx); return; }
     const btn = t.closest('button, [data-fill], [data-info], [data-rename]'); if (!btn) return;
     const e = exOf(btn), idx = e ? W.exercises.indexOf(e) : -1;
 
@@ -200,6 +223,12 @@ export function workoutView(el, arg) {
     if (btn.matches('[data-fill]')) {
       const s = setOf(btn, e); if (s.pw === '' && s.pr === '') return;
       s.w = s.pw; s.r = s.pr; persist(); drawCard(idx); return;
+    }
+    if (btn.matches('[data-addramp]')) {
+      const sug = suggestion(e); const ref = num(sug?.w) ?? num(e.sets[0]?.w) ?? num(e.sets[0]?.pw);
+      const warm = rampFor(ref, +S.profile.increment || 2.5).map(st => ({ w: st.w ?? '', r: '', pr: st.reps.split('–')[0], pw: st.w ?? '', done: false, type: 'w' }));
+      e.sets = [...warm, ...e.sets.filter(x => x.type !== 'w' || x.done)]; e.rampAdded = true;
+      persist(); drawCard(idx); toast('Ramp-up sets added (not counted in volume)'); return;
     }
     if (btn.matches('[data-apply]')) {
       const w = btn.dataset.apply; e.sets.forEach(s => { if (!s.done && s.type !== 'w') s.w = w; });

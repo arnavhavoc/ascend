@@ -10,12 +10,19 @@ import { workoutView, startWorkout } from './views/workout.js';
 import { progressView, historyView, sessionView } from './views/progress.js';
 import { profileView, libraryView } from './views/profile.js';
 import { exercisePage } from './views/exercise.js';
+import { programsView } from './views/programs.js';
+import { scheduleView } from './views/schedule.js';
+import { mobilityView } from './views/mobility.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
 
+// Bottom nav mirrors the mockup: Home · Workout · (Progress FAB) · Schedule · Profile
 route('home', homeView, { tab: 'home' });
-route('plan', planView, { tab: 'plan' });
+route('programs', programsView, { tab: 'programs' });
+route('plan', planView, { tab: 'programs' });
+route('mobility', mobilityView, { tab: 'programs' });
+route('schedule', scheduleView, { tab: 'schedule' });
 route('workout', workoutView, { noNav: true });
 route('progress', progressView, { tab: 'progress' });
 route('history', historyView, { tab: 'progress' });
@@ -28,16 +35,13 @@ setNavRenderer(tab => {
   if (!tab && tab !== '') { nav.classList.add('hidden'); return; }
   nav.classList.remove('hidden');
   const L = (t, icon, label) => `<a href="#/${t}" class="${tab === t ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
-  nav.innerHTML = `${L('home', 'home', 'Home')}${L('plan', 'plan', 'Plan')}
-    <div class="fab-slot"><button class="fab ${S.active ? 'live' : ''}" data-fab aria-label="${S.active ? 'Resume workout' : 'Start today\'s workout'}">${ic(S.active ? 'dumbbell' : 'play')}</button></div>
-    ${L('progress', 'chart', 'Progress')}${L('profile', 'user', 'Profile')}`;
+  nav.innerHTML = `${L('home', 'home', 'Home')}${L('programs', 'dumbbell', 'Workout')}
+    <div class="fab-slot"><button class="fab ${S.active ? 'live' : ''}" data-fab aria-label="${S.active ? 'Resume workout' : 'Progress'}">${ic(S.active ? 'dumbbell' : 'flame')}</button><span style="${tab === 'progress' ? 'color:var(--acc)' : ''}">${S.active ? 'Live' : 'Progress'}</span></div>
+    ${L('schedule', 'calendar', 'Schedule')}${L('profile', 'user', 'Profile')}`;
 });
 nav.addEventListener('click', e => {
   if (!e.target.closest('[data-fab]')) return;
-  if (S.active) return go('#/workout');
-  const d = new Date().getDay();
-  if (S.profile.routine[d].rest) { toast("It's a rest day — pick a workout from Home"); go('#/home'); return; }
-  startWorkout(d);
+  go(S.active ? '#/workout' : '#/progress');
 });
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active && location.hash.startsWith('#/workout')) keepAwake(true); });

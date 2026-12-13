@@ -1,10 +1,10 @@
 // Offline support: app shell = network-first (so updates land immediately), images = cache-first.
-const V = 'ascend-v3';
+const V = 'ascend-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/router.js', 'js/ui.js', 'js/icons.js', 'js/util.js', 'js/charts.js',
   'js/routine.js', 'js/exercises.js', 'js/firebase-config.js',
-  'js/views/auth.js', 'js/views/home.js', 'js/views/plan.js', 'js/views/workout.js', 'js/views/progress.js', 'js/views/profile.js', 'js/views/exercise.js',
+  'js/mobility.js', 'js/views/mobility.js', 'js/views/programs.js', 'js/views/schedule.js', 'js/views/auth.js', 'js/views/home.js', 'js/views/plan.js', 'js/views/workout.js', 'js/views/progress.js', 'js/views/profile.js', 'js/views/exercise.js',
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

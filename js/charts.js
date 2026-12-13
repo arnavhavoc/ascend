@@ -2,7 +2,7 @@
 // Mark specs: 2px line, 8px markers w/ 2px surface ring, 4px rounded bar tops, 2px bar gaps, recessive grid.
 import { esc, fmtNum } from './util.js';
 
-const ACC = '#c8f03c', GRID = '#232327', SURF = '#151517';
+const ACC = '#c6e421', GRID = '#2a2829', SURF = '#1a1819';
 
 function niceTicks(min, max, n = 4) {
   if (min === max) { const p = Math.abs(min) * 0.1 || 1; min -= p; max += p; }
@@ -57,7 +57,7 @@ export function lineChart(el, data, { unit = '', height = 170, fmt = v => fmtNum
     ${data.length > 1 ? `<path d="${area}" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
     <circle cx="${last.x}" cy="${last.y}" r="5" fill="${ACC}" stroke="${SURF}" stroke-width="2"/>
     <text class="lbl-v" x="${Math.min(last.x, W - R - 2)}" y="${last.y - 10}" text-anchor="end">${esc(fmt(data.at(-1).y))}</text>
-    <line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#55555c" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>
+    <line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#6e6c6d" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>
     <circle class="hm" r="5" fill="${ACC}" stroke="${SURF}" stroke-width="2" opacity="0"/>
     ${xl}
     <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>

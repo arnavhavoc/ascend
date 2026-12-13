@@ -6,7 +6,7 @@ import { thumb, menuSheet, confirmSheet, promptSheet, toast } from '../ui.js';
 import { pickExercises, exerciseSheet } from './exercise.js';
 import { startWorkout } from './workout.js';
 import { esc, uid, DOW, DOW_LONG, WEEK_ORDER, num, clone } from '../util.js';
-import { go } from '../router.js';
+import { go, back } from '../router.js';
 
 export function planView(el, arg) {
   let di = arg !== '' && arg != null && !isNaN(+arg) ? +arg : new Date().getDay();
@@ -16,7 +16,7 @@ export function planView(el, arg) {
     const day = R()[di];
     const totalSets = day.exercises.reduce((a, e) => a + (+e.sets || 0), 0);
     el.innerHTML = `
-      <div class="top"><div class="spacer"></div><h2>Weekly plan</h2><button class="icon-btn" data-menu aria-label="Plan options">${ic('more')}</button></div>
+      <div class="top"><button class="icon-btn" data-pback aria-label="Back">${ic('back')}</button><h2>Edit Plan</h2><button class="icon-btn" data-menu aria-label="Plan options">${ic('more')}</button></div>
       <div class="days">${WEEK_ORDER.map(i => `<button class="day-chip ${i === di ? 'on' : ''} ${i === new Date().getDay() ? 'today' : ''}" data-day="${i}"><small>${DOW[i]}</small><b>${esc(R()[i].rest ? 'Rest' : R()[i].name)}</b></button>`).join('')}</div>
 
       <div class="card" style="margin-top:14px">
@@ -55,6 +55,7 @@ export function planView(el, arg) {
 
   el.onclick = async ev => {
     const t = ev.target.closest('button, [data-info], [data-rename]'); if (!t) return;
+    if (t.matches('[data-pback]')) { back('#/programs'); return; }
     const day = R()[di];
     const card = t.closest('[data-i]'), i = card ? +card.dataset.i : -1, e = day.exercises[i];
     if (t.dataset.day != null && t.matches('[data-day]')) { di = +t.dataset.day; history.replaceState(null, '', '#/plan/' + di); draw(); return; }
