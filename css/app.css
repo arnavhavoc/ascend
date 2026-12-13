@@ -682,3 +682,14 @@ svg.inline { width: 14px; height: 14px; vertical-align: -2px; }
 .nt-meta time { font-size: 11px; color: var(--dim); }
 .nt p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.4; font-weight: 500; }
 .nt .icon-btn.plain svg { width: 15px; height: 15px; color: var(--dim); }
+
+/* ───────── Soft thin scrollbars everywhere (sheets, page, lists) */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .14) transparent; }
+*::-webkit-scrollbar { width: 4px; height: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(198, 228, 33, .45); }
+*::-webkit-scrollbar-button, *::-webkit-scrollbar-corner { display: none; width: 0; height: 0; }
+/* bottom sheets: no visible bar at all — they're swipe/scroll surfaces */
+.sheet, .sheet * { scrollbar-width: none; }
+.sheet::-webkit-scrollbar, .sheet *::-webkit-scrollbar { display: none; width: 0; }

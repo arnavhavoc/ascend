@@ -1,5 +1,5 @@
 // Offline support: app shell = network-first (so updates land immediately), images = cache-first.
-const V = 'ascend-v8';
+const V = 'ascend-v9';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/router.js', 'js/ui.js', 'js/icons.js', 'js/util.js', 'js/charts.js',
