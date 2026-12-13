@@ -14,6 +14,7 @@ import { programsView } from './views/programs.js';
 import { scheduleView } from './views/schedule.js';
 import { mobilityView } from './views/mobility.js';
 import { photosView, resetPhotoCache } from './views/photos.js';
+import { coachView, startRoasts, stopRoasts } from './views/coach.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -32,6 +33,7 @@ route('session', sessionView, { tab: 'progress' });
 route('profile', profileView, { tab: 'profile' });
 route('library', libraryView, { tab: 'profile' });
 route('exercise', exercisePage, { tab: '' });
+route('coach', coachView, { tab: 'home' });
 
 setNavRenderer(tab => {
   if (!tab && tab !== '') { nav.classList.add('hidden'); return; }
@@ -56,7 +58,7 @@ if (location.hostname === '127.0.0.1') location.replace(location.href.replace('/
   let first = true;
   db.onAuth(async user => {
     if (!user) {
-      clearUser(); resetPhotoCache(); nav.classList.add('hidden'); app.className = 'no-nav';
+      clearUser(); resetPhotoCache(); stopRoasts(); nav.classList.add('hidden'); app.className = 'no-nav';
       authView(app); first = false; return;
     }
     if (S.user?.uid === user.uid) return;
@@ -65,6 +67,7 @@ if (location.hostname === '127.0.0.1') location.replace(location.href.replace('/
     catch (e) { console.error(e); app.innerHTML = `<div class="empty"><p>Could not load your data.</p><p class="small dim">${e.message}</p><button class="btn primary" onclick="location.reload()">Retry</button></div>`; return; }
     if (!location.hash || location.hash === '#/' || location.hash === '#') history.replaceState(null, '', S.active ? '#/workout' : '#/home');
     render();
+    startRoasts();
     if (!first && !S.sessions.length) toast(`Welcome, ${S.profile.name}! Your routine is ready 💪`, 3000);
     first = false;
   });

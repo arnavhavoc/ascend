@@ -26,6 +26,7 @@ js/mobility.js          warm-up, day add-ons (push/pull/legs/upper/lower), ramp-
 js/util.js              dates (local ISO yyyy-mm-dd), formatting, e1rm (Epley), esc()
 js/routine.js           DEFAULT_ROUTINE (index = JS weekday, 0 = Sunday)
 js/exercises.js         AUTO-GENERATED library: do not hand-edit (see tools/)
+js/ai.js                Gemini client + dynamic context builder + prompts (see "AI coach")
 js/images.js            pickImage / toJpeg (resize, EXIF-orient, compress to a size budget)
 js/views/*.js           one module per screen; each view is fn(el, arg) → optional cleanup()
                         home · programs (Workout tab) · schedule · progress/history/session · profile/library
@@ -71,6 +72,15 @@ tools/build-icons.mjs       regenerates js/icons.js from Hugeicons via the Iconi
 
 
 Black UI (`--bg #0a0909`, cards `#1a1819`, raised `#232122`) with a single lime accent (`--acc #c6e421`, ink `#0b0d02`) and Inter font. Visual reference: modern fitness app mockups with rounded 22px cards, pill chips, a floating bottom nav with a central FAB, and lime hero cards. Charts are single-series in the accent color: 2px lines, rounded bar tops, recessive grid, and a tooltip on hover/touch. Keep new UI consistent with the tokens in `:root`. Don't add new accent colors; use `--warn` and `--danger` only for status.
+
+## AI coach (Gemini)
+
+- `js/ai.js` contains the Gemini REST client, the **dynamic context builder** and the prompts. `js/views/coach.js` contains the chat view (`#/coach`), the Home brief card, the Progress weight report, the per-lift target sheet, the roast banner and notifications, and the settings sheet.
+- **The API key is NEVER committed.** The user pastes it in Profile → AI coach, and it's stored at `profile.ai = { key, tone: 'mild'|'hard'|'savage', notify }`. The JSON export blanks `ai.key`, and import keeps the current key. Tests inject the key at runtime only.
+- **Model chain** (`MODELS`): `gemini-flash-lite-latest` (about 1–2 s), then `gemini-flash-latest` (often 40 s or more, and sometimes 503). The `2.5-*` IDs return 404 for new keys. Don't send `thinkingConfig`, because flash-lite returns 400.
+- **Dynamic prompting.** Every call goes through `buildContext()`, a fresh compact JSON snapshot covering: adherence, missed days, recent sessions, per-lift e1RM trends and stall flags, sets per muscle, bodyweight weekly averages, goal, and today's plan. Each feature adds `persona(tone)` plus a task and a JSON schema (`responseMimeType: application/json`).
+- **Caching.** Results are cached in localStorage as `ascend_ai_<uid>_<feature>_<sig>`, where the signature is a hash of the relevant data and the date. They re-run only when the data changes or on refresh. Chat history is stored locally in `ascend_chat_<uid>` (the last 40 messages).
+- **Roasts.** The first fires about 25 s after opening, at most once every 3 h, then every 45 min while the app is open. They're skipped during a live workout. There's no true background push, because that would need a server.
 
 ## Credits / licensing
 

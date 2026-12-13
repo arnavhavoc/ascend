@@ -8,6 +8,7 @@ import { logWeightSheet } from './progress.js';
 import { esc, iso, mondayOf, DOW_LONG, fmtNum, fmtBig, fmtDur, daysAgo, fmtClock } from '../util.js';
 import { go } from '../router.js';
 import { avatarHTML, changeAvatar } from './photos.js';
+import { briefCardHTML, mountBrief } from './coach.js';
 
 const DAY_ICON = { push: 'dumbbell', pull: 'muscle', legs: 'run', upper: 'dumbbell', lower: 'run', rest: 'moon' };
 const dayIcon = d => d.rest ? 'moon' : DAY_ICON[Object.keys(DAY_ICON).find(k => d.name.toLowerCase().includes(k))] || 'dumbbell';
@@ -75,6 +76,9 @@ export function homeView(el) {
         <div class="t-s">${fmtBig(vol)} ${u} lifted · ${streak} wk streak</div></div>
     </div>
 
+    <div class="section-h"><h3>AI Coach</h3><button class="see-all" data-go="#/coach">Chat ${ic('chevR')}</button></div>
+    ${briefCardHTML()}
+
     <div class="section-h"><h3>${day.rest ? 'Recovery' : 'Warm-up'}</h3></div>
     <div class="row-card tap" data-go="${day.rest ? '#/mobility/recovery' : '#/mobility/' + dow}">
       <div class="thumb sm ph">${ic(day.rest ? 'walk' : 'warmup')}</div>
@@ -123,6 +127,7 @@ export function homeView(el) {
       { icon: 'plus', label: 'Empty workout', onClick: () => startWorkout(dow, { empty: true }) },
     ]);
   };
+  mountBrief(el);
   const clk = el.querySelector('[data-el]');
   const iv = clk && setInterval(() => { clk.textContent = fmtClock((Date.now() - S.active.startedAt) / 1000); }, 1000);
   return () => { clearInterval(iv); el.onclick = null; };

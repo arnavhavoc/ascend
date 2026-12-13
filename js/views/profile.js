@@ -3,9 +3,11 @@ import * as db from '../db.js';
 import { ic } from '../icons.js';
 import { openSheet, toast, confirmSheet, download, menuSheet, thumb } from '../ui.js';
 import { createCustom, exerciseSheet, muscleLine, pickExercises } from './exercise.js';
-import { esc, num, fmtNum, fmtBig, iso, clone } from '../util.js';
+import { esc, num, fmtNum, fmtBig, iso, clone, cap } from '../util.js';
 import { go, refresh, back } from '../router.js';
 import { avatarHTML, changeAvatar } from './photos.js';
+import { aiReady, aiCfg } from '../ai.js';
+import { aiSettingsSheet, askNotifyPermission, fireRoast } from './coach.js';
 
 export function profileView(el) {
   const p = S.profile, u = p.units;
@@ -39,6 +41,13 @@ export function profileView(el) {
       <div class="set-row"><div class="grow"><b>Auto-start rest timer</b><span>after ticking a set</span></div><label class="switch"><input type="checkbox" data-k="autoRest" ${p.autoRest ? 'checked' : ''}><i></i></label></div>
       <div class="set-row"><div class="grow"><b>Timer sound</b></div><label class="switch"><input type="checkbox" data-k="sound" ${p.sound ? 'checked' : ''}><i></i></label></div>
       <div class="set-row"><div class="grow"><b>Vibration</b><span>Android only</span></div><label class="switch"><input type="checkbox" data-k="vibrate" ${p.vibrate ? 'checked' : ''}><i></i></label></div>
+    </div>
+
+    <div class="section-h"><h3>AI coach</h3></div>
+    <div class="card settings">
+      <button class="set-row" style="width:100%;text-align:left" data-act="ai">${ic('sparkles')}<div class="grow"><b>Gemini AI coach</b><span>${aiReady() ? `Connected · ${cap(aiCfg().tone)} tone${aiCfg().notify ? ' · roasts on' : ''}` : 'Add your free API key'}</span></div>${ic('chevR')}</button>
+      <button class="set-row" style="width:100%;text-align:left" data-act="coach">${ic('chat')}<div class="grow"><b>Chat with coach</b><span>training, diet, muscles, recovery</span></div>${ic('chevR')}</button>
+      ${aiReady() && aiCfg().notify ? `<button class="set-row" style="width:100%;text-align:left" data-act="roast">${ic('flame')}<div class="grow"><b>Roast me now</b><span>preview a savage notification</span></div>${ic('chevR')}</button>` : ''}
     </div>
 
     <div class="section-h"><h3>Tools</h3></div>
@@ -78,8 +87,11 @@ export function profileView(el) {
     if (a === 'avatar') changeAvatar();
     if (a === 'photos') go('#/photos');
     if (a === 'logout') { if (await confirmSheet({ title: 'Sign out?', ok: 'Sign out' })) { await db.signOut(); } }
-    if (a === 'export') { download(`ascend-backup-${iso()}.json`, JSON.stringify({ app: 'ascend', v: 1, exportedAt: new Date().toISOString(), profile: S.profile, sessions: S.sessions, weights: S.weights }, null, 1)); toast('Backup downloaded'); }
+    if (a === 'export') { download(`ascend-backup-${iso()}.json`, JSON.stringify({ app: 'ascend', v: 1, exportedAt: new Date().toISOString(), profile: { ...S.profile, ai: { ...(S.profile.ai || {}), key: '' } }, sessions: S.sessions, weights: S.weights }, null, 1)); toast('Backup downloaded'); }
     if (a === 'csv') exportCSV();
+    if (a === 'ai') aiSettingsSheet();
+    if (a === 'coach') go('#/coach');
+    if (a === 'roast') { askNotifyPermission(); toast('Loading a roast…'); fireRoast({ now: true }); }
     if (a === 'import') el.querySelector('[data-file]').click();
     if (a === 'plates') plateCalc();
     if (a === 'orm') ormCalc();
@@ -105,7 +117,7 @@ async function importFile(f) {
     if (d.app !== 'ascend') throw new Error('Not a Ascend backup');
     const ok = await confirmSheet({ title: 'Import backup?', text: `${d.sessions?.length || 0} workouts and ${d.weights?.length || 0} weigh-ins will be merged. Your routine & settings will be replaced by the backup's.`, ok: 'Import' });
     if (!ok) return;
-    const prof = { ...S.profile, ...d.profile, name: S.profile.name };
+    const prof = { ...S.profile, ...d.profile, name: S.profile.name, ai: { ...(d.profile?.ai || {}), key: S.profile.ai?.key || '' } };
     await db.importAll(S.user.uid, { profile: prof, sessions: d.sessions || [], weights: d.weights || [] });
     toast('Imported — reloading'); setTimeout(() => location.reload(), 700);
   } catch (e) { toast('Import failed: ' + e.message, 3500); }

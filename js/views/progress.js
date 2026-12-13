@@ -5,6 +5,7 @@ import { openSheet, toast, thumb, menuSheet, confirmSheet } from '../ui.js';
 import { lineChart, barChart } from '../charts.js';
 import { esc, iso, parseISO, fmtDate, fmtNum, fmtBig, fmtDur, daysAgo, num, addDays, mondayOf, e1rm } from '../util.js';
 import { go, refresh, back } from '../router.js';
+import { weightReportHTML, mountWeightReport } from './coach.js';
 
 const RANGES = { '1M': 31, '3M': 92, '6M': 183, '1Y': 366, All: 99999 };
 let range = '3M', pickedEx = null;
@@ -89,6 +90,8 @@ export function progressView(el) {
       <div class="chart" style="margin-top:12px" data-wchart></div>
       ${S.weights.length ? `<button class="link-btn" style="margin-top:8px" data-wlist>All entries ${ic('chevR')}</button>` : ''}
     </div>
+    ${weightReportHTML()}
+    ${weightReportHTML()}
 
     <div class="section-h"><h3>Exercise progress</h3></div>
     <div class="card">
@@ -127,6 +130,7 @@ export function progressView(el) {
     lineChart(el.querySelector('[data-echart]'), ser.map(s => ({ x: fmtDate(s.date, { day: 'numeric', month: 'short' }), label: `${fmtDate(s.date)} · top ${fmtNum(s.top)}×${s.sets.find(x => +x.w === s.top)?.r ?? ''}`, y: Math.round(s.best1rm * 10) / 10 })), { unit: u });
   };
   drawEx();
+  mountWeightReport(el);
 
   el.onclick = e => {
     const t = e.target.closest('button, [data-go]'); if (!t) return;

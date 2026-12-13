@@ -1,10 +1,10 @@
 // Offline support: app shell = network-first (so updates land immediately), images = cache-first.
-const V = 'ascend-v6';
+const V = 'ascend-v7';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/router.js', 'js/ui.js', 'js/icons.js', 'js/util.js', 'js/charts.js',
   'js/routine.js', 'js/exercises.js', 'js/firebase-config.js',
-  'js/mobility.js', 'js/views/mobility.js', 'js/views/programs.js', 'js/views/schedule.js', 'js/images.js', 'js/views/photos.js', 'js/views/auth.js', 'js/views/home.js', 'js/views/plan.js', 'js/views/workout.js', 'js/views/progress.js', 'js/views/profile.js', 'js/views/exercise.js',
+  'js/mobility.js', 'js/views/mobility.js', 'js/views/programs.js', 'js/views/schedule.js', 'js/images.js', 'js/views/photos.js', 'js/ai.js', 'js/views/coach.js', 'js/views/auth.js', 'js/views/home.js', 'js/views/plan.js', 'js/views/workout.js', 'js/views/progress.js', 'js/views/profile.js', 'js/views/exercise.js',
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -28,4 +28,13 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
   }
+});
+// Tapping an AI coach notification focuses the app (or opens it) on the coach screen.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.includes(self.registration.scope));
+    if (c) { c.focus(); return c.navigate ? c.navigate(self.registration.scope + '#/coach').catch(() => { }) : null; }
+    return self.clients.openWindow('./#/coach');
+  }));
 });

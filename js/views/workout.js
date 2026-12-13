@@ -1,5 +1,7 @@
 // Live workout logger (also used to edit a past session).
 import { S, exById, lastPerformance, suggestion, saveActive, putSession, detectPRs, saveProfile, sessionVolume, sessionSets, mobDone } from '../store.js';
+import { aiReady } from '../ai.js';
+import { liftTargetSheet } from './coach.js';
 import { warmupFor, rampFor, RAMP_UP } from '../mobility.js';
 import { ic } from '../icons.js';
 import { openSheet, menuSheet, confirmSheet, promptSheet, toast, thumb, beep, vibrate, keepAwake, unlockAudio } from '../ui.js';
@@ -82,6 +84,7 @@ export function workoutView(el, arg) {
       </div>
       ${e.note ? `<div class="wx-note">${ic('note')}<span>${esc(e.note)}</span></div>` : ''}
       ${sug ? `<div class="wx-hint ${sug.kind === 'up' ? 'up' : ''}">${ic(sug.kind === 'up' ? 'zap' : 'info')}<span class="grow">${esc(sug.text)}</span>${sug.w ? `<button class="link-btn" data-apply="${sug.w}">Apply</button>` : ''}</div>` : ''}
+      ${!editing && aiReady() ? `<button class="wx-ai" data-aitarget>${ic('sparkles')}<span class="grow">AI target for today</span>${ic('chevR')}</button>` : ''}
       ${rampHTML(e, idx)}
       <div class="sets">
         <div class="set-h"><span>Set</span><span>Previous</span><span>${esc(u)}</span><span>Reps</span><span></span></div>
@@ -229,6 +232,12 @@ export function workoutView(el, arg) {
       const warm = rampFor(ref, +S.profile.increment || 2.5).map(st => ({ w: st.w ?? '', r: '', pr: st.reps.split('–')[0], pw: st.w ?? '', done: false, type: 'w' }));
       e.sets = [...warm, ...e.sets.filter(x => x.type !== 'w' || x.done)]; e.rampAdded = true;
       persist(); drawCard(idx); toast('Ramp-up sets added (not counted in volume)'); return;
+    }
+    if (btn.matches('[data-aitarget]')) {
+      liftTargetSheet(e.exId, exById(e.exId).name, t => {
+        e.sets.forEach(s => { if (!s.done && s.type !== 'w') { s.w = String(t.weight); if (t.reps && !s.r) s.r = String(t.reps).match(/\d+/)?.[0] || ''; } });
+        persist(); drawCard(idx); toast(`AI target applied: ${t.weight} ${u}`);
+      }); return;
     }
     if (btn.matches('[data-apply]')) {
       const w = btn.dataset.apply; e.sets.forEach(s => { if (!s.done && s.type !== 'w') s.w = w; });
