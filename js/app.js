@@ -1,0 +1,66 @@
+import * as db from './db.js';
+import { S, loadUser, clearUser } from './store.js';
+import { route, render, setNavRenderer, go } from './router.js';
+import { ic } from './icons.js';
+import { toast, keepAwake } from './ui.js';
+import { authView } from './views/auth.js';
+import { homeView } from './views/home.js';
+import { planView } from './views/plan.js';
+import { workoutView, startWorkout } from './views/workout.js';
+import { progressView, historyView, sessionView } from './views/progress.js';
+import { profileView, libraryView } from './views/profile.js';
+import { exercisePage } from './views/exercise.js';
+
+const app = document.getElementById('app');
+const nav = document.getElementById('nav');
+
+route('home', homeView, { tab: 'home' });
+route('plan', planView, { tab: 'plan' });
+route('workout', workoutView, { noNav: true });
+route('progress', progressView, { tab: 'progress' });
+route('history', historyView, { tab: 'progress' });
+route('session', sessionView, { tab: 'progress' });
+route('profile', profileView, { tab: 'profile' });
+route('library', libraryView, { tab: 'profile' });
+route('exercise', exercisePage, { tab: '' });
+
+setNavRenderer(tab => {
+  if (!tab && tab !== '') { nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  const L = (t, icon, label) => `<a href="#/${t}" class="${tab === t ? 'on' : ''}">${ic(icon)}<span>${label}</span></a>`;
+  nav.innerHTML = `${L('home', 'home', 'Home')}${L('plan', 'plan', 'Plan')}
+    <div class="fab-slot"><button class="fab ${S.active ? 'live' : ''}" data-fab aria-label="${S.active ? 'Resume workout' : 'Start today\'s workout'}">${ic(S.active ? 'dumbbell' : 'play')}</button></div>
+    ${L('progress', 'chart', 'Progress')}${L('profile', 'user', 'Profile')}`;
+});
+nav.addEventListener('click', e => {
+  if (!e.target.closest('[data-fab]')) return;
+  if (S.active) return go('#/workout');
+  const d = new Date().getDay();
+  if (S.profile.routine[d].rest) { toast("It's a rest day — pick a workout from Home"); go('#/home'); return; }
+  startWorkout(d);
+});
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active && location.hash.startsWith('#/workout')) keepAwake(true); });
+
+(async function boot() {
+  await db.init();
+  let first = true;
+  db.onAuth(async user => {
+    if (!user) {
+      clearUser(); nav.classList.add('hidden'); app.className = 'no-nav';
+      authView(app); first = false; return;
+    }
+    if (S.user?.uid === user.uid) return;
+    app.innerHTML = `<div class="splash"><div class="logo-mark pulse">${ic('dumbbell')}</div></div>`;
+    try { await loadUser(user); }
+    catch (e) { console.error(e); app.innerHTML = `<div class="empty"><p>Could not load your data.</p><p class="small dim">${e.message}</p><button class="btn primary" onclick="location.reload()">Retry</button></div>`; return; }
+    if (!location.hash || location.hash === '#/' || location.hash === '#') history.replaceState(null, '', S.active ? '#/workout' : '#/home');
+    render();
+    if (!first && !S.sessions.length) toast(`Welcome, ${S.profile.name}! Your routine is ready 💪`, 3000);
+    first = false;
+  });
+})();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
+}

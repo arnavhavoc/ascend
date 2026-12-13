@@ -1,0 +1,65 @@
+# Ascend: gym routine and progress tracker
+
+Mobile-first PWA for following a weekly gym routine, logging sets, and tracking progress. Hosted on **GitHub Pages**, with **Firebase** (Auth + Firestore) as the backend.
+
+## Hard constraints
+
+- **No build step, no npm dependencies at runtime.** The app is plain HTML/CSS and vanilla ES modules (`<script type="module">`), and GitHub Pages serves the repo root as-is. Don't introduce bundlers, frameworks, TypeScript or JSX.
+- **Firebase SDK loads from the gstatic CDN** via dynamic `import()` in `js/db.js` (pinned at 10.12.2). Don't add it as an npm package.
+- **All paths must be relative** (`./`, `js/...`) because Pages serves under `/<repo>/`. Never use root-absolute URLs like `/js/app.js` in app code.
+- **The app must keep working without Firebase.** When `js/firebase-config.js` still holds the `YOUR_` placeholders, `db.js` falls back to localStorage ("device-only mode"). Any new persistence goes through `db.js` and must implement both paths.
+- **Mobile first.** The layout is capped at 520px. Design for one-handed phone use at the gym: large tap targets, numeric `inputmode`, and bottom sheets instead of modals.
+
+## Architecture
+
+```
+index.html              shell: #app (views render here) + #nav (bottom tab bar)
+css/app.css             all styles; design tokens in :root (dark, lime accent #c8f03c)
+js/app.js               boot: db.init → onAuth → loadUser → routes; nav/FAB; SW registration
+js/router.js            hash router (#/name/arg). route(name, view, {tab, noNav}); back() never leaves the app
+js/db.js                storage/auth adapter — Firebase OR localStorage, same API
+js/store.js             in-memory state `S` + derived queries (last performance, PRs, e1RM series, suggestions, sets/muscle)
+js/ui.js                toast, openSheet/menuSheet/confirmSheet/promptSheet, thumb(), beep/vibrate, wake lock, download
+js/charts.js            dependency-free SVG lineChart / barChart with hover tooltips
+js/icons.js             inline SVG icon set: ic('name')
+js/util.js              dates (local ISO yyyy-mm-dd), formatting, e1rm (Epley), esc()
+js/routine.js           DEFAULT_ROUTINE (index = JS weekday, 0 = Sunday)
+js/exercises.js         AUTO-GENERATED library: do not hand-edit (see tools/)
+js/views/*.js           one module per screen; each view is fn(el, arg) → optional cleanup()
+sw.js                   service worker: shell network-first, exercise images cache-first
+firestore.rules         per-user access rules (users/{uid}/**)
+tools/build-exercises.mjs   regenerates js/exercises.js from free-exercise-db JSON (curated IDS, NAMES, CUES)
+tools/make-icons.mjs        regenerates icons/*.png with zero deps
+```
+
+### View conventions
+- Views render with template strings into `el.innerHTML` and use **event delegation** (`el.onclick`, `el.oninput`, …) with `data-*` attributes. They return a cleanup function that clears handlers and intervals.
+- **Always escape user and DB text with `esc()`** before interpolating it into HTML.
+- Use `refresh()` from the router to re-render the current view, and `go('#/x')` to navigate.
+- Sheets: `openSheet(html, { tall, onMount(el, close), onClose })`. An element with `[data-close]` closes the sheet.
+
+### Data model
+- `users/{uid}` (profile): `name, units ('kg'|'lb'), restDefault, autoRest, sound, vibrate, increment, barWeight, goalWeight, heightCm, routine[7], custom[]`.
+  - `routine[d]` = `{ name, rest, exercises: [{ k, exId, sets, repMin, repMax, rest, ss, note }] }`. `ss` is a superset letter; consecutive exercises sharing it form one superset.
+- `users/{uid}/sessions/{id}`: `{ id, date, dayIdx, name, notes, startedAt, endedAt, duration, volume, exercises: [{ exId, repMin, repMax, rest, ss, note, planK, sets: [{ w, r, type: 'n'|'w'|'d', done }] }] }`. Only completed sets are saved. Warm-ups (`type 'w'`) are excluded from volume, PRs and suggestions.
+- `users/{uid}/weights/{date}`: `{ date, w, bf, waist, t }`.
+- The **in-progress workout** (`S.active`) lives only in localStorage (`ascend_active_<uid>`), so it survives reloads and works offline. It's written to the DB only when finished.
+- localStorage keys are prefixed `ascend_`. Backup JSON has `app: 'ascend'`.
+- `exId` refers to free-exercise-db IDs (e.g. `Dumbbell_Bench_Press`) or `custom_<id>`. `exById()` must tolerate unknown IDs.
+
+## Common tasks
+
+- **Run locally:** `npx serve .` (or `python -m http.server`) from this folder. Opening `index.html` via `file://` won't work, because ES modules need HTTP.
+- **Syntax check:** `for f in js/*.js js/views/*.js sw.js; do node --check "$f"; done`
+- **Add or rename a built-in exercise:** edit `IDS`, `NAMES` and `CUES` in `tools/build-exercises.mjs`, then run `node tools/build-exercises.mjs <path to free-exercise-db dist/exercises.json>`.
+- **Change the default routine:** edit `js/routine.js`. This only affects new accounts; existing users edit theirs in the Plan tab.
+- **After any shipped change:** bump `V` in `sw.js` (`ascend-vN`). If you add a new JS file, add it to the `SHELL` list there.
+- **Adding a screen:** create `js/views/x.js`, register it in `app.js` with `route('x', view, { tab })`, and link to it via `#/x`.
+
+## Design language
+
+Dark UI (`--bg #0a0a0b`, cards `#151517`) with a single lime accent (`--acc #c8f03c`) and Inter font. Visual reference: modern fitness app mockups with rounded 22px cards, pill chips, a floating bottom nav with a central FAB, and lime hero cards. Charts are single-series in the accent color: 2px lines, rounded bar tops, recessive grid, and a tooltip on hover/touch. Keep new UI consistent with the tokens in `:root`. Don't add new accent colors; use `--warn` and `--danger` only for status.
+
+## Credits / licensing
+
+Exercise data and images come from [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense). Images are hot-linked from `raw.githubusercontent.com` and cached by the service worker.
