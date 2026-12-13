@@ -7,6 +7,7 @@ import { startWorkout } from './workout.js';
 import { logWeightSheet } from './progress.js';
 import { esc, iso, mondayOf, DOW_LONG, fmtNum, fmtBig, fmtDur, daysAgo, fmtClock } from '../util.js';
 import { go } from '../router.js';
+import { avatarHTML, changeAvatar } from './photos.js';
 
 const DAY_ICON = { push: 'dumbbell', pull: 'muscle', legs: 'run', upper: 'dumbbell', lower: 'run', rest: 'moon' };
 const dayIcon = d => d.rest ? 'moon' : DAY_ICON[Object.keys(DAY_ICON).find(k => d.name.toLowerCase().includes(k))] || 'dumbbell';
@@ -43,7 +44,7 @@ export function homeView(el) {
 
   el.innerHTML = `
     <div class="hello">
-      <div class="avatar">${esc(initials)}</div>
+      ${avatarHTML(44, 'data-avatar role="button" aria-label="Change profile photo"')}
       <div class="who grow"><small>Welcome Back!</small><b>${esc(p.name || S.user.name)}</b></div>
       <button class="icon-btn" data-go="#/history" aria-label="History">${ic('bell')}</button>
     </div>
@@ -109,7 +110,8 @@ export function homeView(el) {
   `;
 
   el.onclick = e => {
-    const t = e.target.closest('[data-go],[data-start],[data-resume],[data-weight],[data-more],[data-plan],[data-search]'); if (!t) return;
+    const t = e.target.closest('[data-go],[data-start],[data-resume],[data-weight],[data-more],[data-plan],[data-search],[data-avatar]'); if (!t) return;
+    if (t.matches('[data-avatar]')) return changeAvatar();
     if (t.dataset.go) go(t.dataset.go);
     else if (t.matches('[data-search]')) go('#/library');
     else if (t.matches('[data-plan]')) go('#/schedule/' + t.dataset.plan);

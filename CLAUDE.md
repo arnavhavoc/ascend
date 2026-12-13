@@ -26,9 +26,10 @@ js/mobility.js          warm-up, day add-ons (push/pull/legs/upper/lower), ramp-
 js/util.js              dates (local ISO yyyy-mm-dd), formatting, e1rm (Epley), esc()
 js/routine.js           DEFAULT_ROUTINE (index = JS weekday, 0 = Sunday)
 js/exercises.js         AUTO-GENERATED library: do not hand-edit (see tools/)
+js/images.js            pickImage / toJpeg (resize, EXIF-orient, compress to a size budget)
 js/views/*.js           one module per screen; each view is fn(el, arg) → optional cleanup()
                         home · programs (Workout tab) · schedule · progress/history/session · profile/library
-                        plan (editor) · workout (logger) · mobility (warm-up/stretch/recovery) · exercise · auth
+                        plan (editor) · workout (logger) · mobility (warm-up/stretch/recovery) · photos · exercise · auth
 sw.js                   service worker: shell network-first, exercise images cache-first
 firestore.rules         per-user access rules (users/{uid}/**)
 tools/build-exercises.mjs   regenerates js/exercises.js from free-exercise-db JSON (curated IDS, NAMES, CUES)
@@ -47,6 +48,9 @@ tools/build-icons.mjs       regenerates js/icons.js from Hugeicons via the Iconi
   - `routine[d]` = `{ name, rest, exercises: [{ k, exId, sets, repMin, repMax, rest, ss, note }] }`. `ss` is a superset letter; consecutive exercises sharing it form one superset.
 - `users/{uid}/sessions/{id}`: `{ id, date, dayIdx, name, notes, startedAt, endedAt, duration, volume, exercises: [{ exId, repMin, repMax, rest, ss, note, planK, sets: [{ w, r, type: 'n'|'w'|'d', done }] }] }`. Only completed sets are saved. Warm-ups (`type 'w'`) are excluded from volume, PRs and suggestions.
 - `users/{uid}/weights/{date}`: `{ date, w, bf, waist, t }`.
+- `users/{uid}/photos/{id}`: progress-photo metadata `{ id, date, pose, w, note, thumb (≤40 KB data URL), t, bytes }`; full image (≤700 KB JPEG data URL) lives separately in `users/{uid}/photoData/{id}` so the gallery only downloads thumbs. Local mode stores both in **IndexedDB** (`ascend` db), never localStorage.
+- `profile.avatar`: 256px square JPEG data URL (≤60 KB).
+- **No Firebase Storage** — it requires the paid Blaze plan. Images are compressed client-side (`js/images.js`) and kept under Firestore's 1 MiB doc limit. Photos are not included in the JSON backup.
 - **Mobility ticks** are per-day in localStorage (`ascend_mob_<uid>_<date>`), not synced.
 - The **in-progress workout** (`S.active`) lives only in localStorage (`ascend_active_<uid>`), so it survives reloads and works offline. It's written to the DB only when finished.
 - localStorage keys are prefixed `ascend_`. Backup JSON has `app: 'ascend'`.
@@ -55,7 +59,7 @@ tools/build-icons.mjs       regenerates js/icons.js from Hugeicons via the Iconi
 ## Common tasks
 
 - **Run locally:** `npx serve .` (or `python -m http.server`) from this folder. Opening `index.html` via `file://` won't work, because ES modules need HTTP.
-- **Syntax check:** `for f in js/*.js js/views/*.js sw.js; do node --check "$f"; done`
+- **Syntax check:** `for f in js/*.js js/views/*.js sw.js; do node --check "$f"; done` — note `node --check` does NOT catch duplicate `const` declarations in ES modules; also load the app in a browser and confirm `import('/js/app.js')` resolves.
 - **Add or rename a built-in exercise:** edit `IDS`, `NAMES` and `CUES` in `tools/build-exercises.mjs`, then run `node tools/build-exercises.mjs <path to free-exercise-db dist/exercises.json>`.
 - **Change the default routine:** edit `js/routine.js`. This only affects new accounts; existing users edit theirs in the Plan tab.
 - **After any shipped change:** bump `V` in `sw.js` (`ascend-vN`). If you add a new JS file, add it to the `SHELL` list there.

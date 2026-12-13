@@ -13,6 +13,7 @@ import { exercisePage } from './views/exercise.js';
 import { programsView } from './views/programs.js';
 import { scheduleView } from './views/schedule.js';
 import { mobilityView } from './views/mobility.js';
+import { photosView, resetPhotoCache } from './views/photos.js';
 
 const app = document.getElementById('app');
 const nav = document.getElementById('nav');
@@ -26,6 +27,7 @@ route('schedule', scheduleView, { tab: 'schedule' });
 route('workout', workoutView, { noNav: true });
 route('progress', progressView, { tab: 'progress' });
 route('history', historyView, { tab: 'progress' });
+route('photos', photosView, { tab: 'progress' });
 route('session', sessionView, { tab: 'progress' });
 route('profile', profileView, { tab: 'profile' });
 route('library', libraryView, { tab: 'profile' });
@@ -54,7 +56,7 @@ if (location.hostname === '127.0.0.1') location.replace(location.href.replace('/
   let first = true;
   db.onAuth(async user => {
     if (!user) {
-      clearUser(); nav.classList.add('hidden'); app.className = 'no-nav';
+      clearUser(); resetPhotoCache(); nav.classList.add('hidden'); app.className = 'no-nav';
       authView(app); first = false; return;
     }
     if (S.user?.uid === user.uid) return;

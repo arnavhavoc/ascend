@@ -172,3 +172,61 @@ export async function importAll(u, { profile, sessions = [], weights = [] }) {
     await b.commit();
   }
 }
+
+// ───────── progress photos
+// Cloud: users/{uid}/photos/{id} (meta + thumb) and users/{uid}/photoData/{id} (full image) —
+// split so the gallery loads tiny thumbs only. Local: IndexedDB (localStorage is too small for images).
+let idbP = null;
+function idb() {
+  if (!idbP) idbP = new Promise((res, rej) => {
+    const r = indexedDB.open('ascend', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('photos', { keyPath: 'key' }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return idbP;
+}
+async function idbDo(mode, fn) {
+  const d = await idb();
+  return new Promise((res, rej) => {
+    const tx = d.transaction('photos', mode), st = tx.objectStore('photos'); let out;
+    const q = fn(st); if (q) q.onsuccess = () => { out = q.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error);
+  });
+}
+
+/** List photo metadata (with thumb), newest first. */
+export async function listPhotos(u) {
+  if (isCloud()) {
+    const s = await F.getDocs(F.collection(fdb, 'users', u, 'photos'));
+    return s.docs.map(d => d.data()).sort((a, b) => (b.date + b.t).localeCompare(a.date + a.t));
+  }
+  const all = await idbDo('readonly', st => st.getAll()) || [];
+  return all.filter(x => x.uid === u).map(({ key, uid, full, ...m }) => m).sort((a, b) => (b.date + b.t).localeCompare(a.date + a.t));
+}
+/** Full-resolution data URL for one photo. */
+export async function getPhotoFull(u, id) {
+  if (isCloud()) { const s = await F.getDoc(F.doc(fdb, 'users', u, 'photoData', id)); return s.exists() ? s.data().full : null; }
+  const r = await idbDo('readonly', st => st.get(u + ':' + id)); return r?.full || null;
+}
+export async function savePhoto(u, meta, full) {
+  if (isCloud()) {
+    const b = F.writeBatch(fdb);
+    b.set(F.doc(fdb, 'users', u, 'photoData', meta.id), { full });
+    b.set(F.doc(fdb, 'users', u, 'photos', meta.id), meta);
+    return b.commit();
+  }
+  return idbDo('readwrite', st => st.put({ ...meta, full, uid: u, key: u + ':' + meta.id }));
+}
+export async function updatePhoto(u, meta) {
+  if (isCloud()) return F.setDoc(F.doc(fdb, 'users', u, 'photos', meta.id), meta);
+  const full = await getPhotoFull(u, meta.id);
+  return idbDo('readwrite', st => st.put({ ...meta, full, uid: u, key: u + ':' + meta.id }));
+}
+export async function deletePhoto(u, id) {
+  if (isCloud()) {
+    const b = F.writeBatch(fdb);
+    b.delete(F.doc(fdb, 'users', u, 'photos', id)); b.delete(F.doc(fdb, 'users', u, 'photoData', id));
+    return b.commit();
+  }
+  return idbDo('readwrite', st => st.delete(u + ':' + id));
+}

@@ -25,6 +25,7 @@ A mobile-first web app (installable PWA) for following your weekly routine at th
   - Weekly volume chart.
   - Sets per muscle group (last 7 days), compared against a 10–20 set target.
   - Time ranges: 1M, 3M, 6M, 1Y, or all.
+- **Photos.** Profile picture, plus progress photos with front/side/back tags, a timeline, a full-screen viewer and a before/after compare slider. Photos are compressed in the browser and stored privately in Firestore. This stays on the free plan; Firebase Storage would need the paid Blaze plan.
 - **History.** A calendar plus a list. Open any workout to view, edit, or delete it, or change its date.
 - **Tools.** Plate calculator, 1RM and % calculator, a stand-alone timer, kg/lb units, and JSON backup/restore and CSV export.
 - **Works offline.** Installs to your home screen like an app.

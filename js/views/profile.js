@@ -5,6 +5,7 @@ import { openSheet, toast, confirmSheet, download, menuSheet, thumb } from '../u
 import { createCustom, exerciseSheet, muscleLine, pickExercises } from './exercise.js';
 import { esc, num, fmtNum, fmtBig, iso, clone } from '../util.js';
 import { go, refresh, back } from '../router.js';
+import { avatarHTML, changeAvatar } from './photos.js';
 
 export function profileView(el) {
   const p = S.profile, u = p.units;
@@ -12,7 +13,7 @@ export function profileView(el) {
   el.innerHTML = `
     <div class="top"><div class="spacer"></div><h2>Profile</h2><div class="spacer"></div></div>
     <div class="card" style="text-align:center">
-      <div class="avatar" style="width:72px;height:72px;font-size:26px;margin:0 auto 10px">${esc((p.name || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase())}</div>
+      <div class="av-wrap" data-act="avatar">${avatarHTML(84)}<span class="av-edit">${ic('edit')}</span></div>
       <h2>${esc(p.name)}</h2>
       <div class="small muted">${esc(S.user.email)}</div>
       <div class="row" style="justify-content:center;margin-top:8px"><span class="pill ${db.isCloud() ? 'acc' : 'warn'}">${ic(db.isCloud() ? 'cloud' : 'device')} ${db.isCloud() ? 'Synced to cloud' : 'Device-only storage'}</span></div>
@@ -42,6 +43,7 @@ export function profileView(el) {
 
     <div class="section-h"><h3>Tools</h3></div>
     <div class="card settings">
+      <button class="set-row" style="width:100%;text-align:left" data-act="photos">${ic('image')}<div class="grow"><b>Progress photos</b><span>timeline &amp; before/after compare</span></div>${ic('chevR')}</button>
       <button class="set-row" style="width:100%;text-align:left" data-act="plates">${ic('calc')}<div class="grow"><b>Plate calculator</b><span>what to load on each side</span></div>${ic('chevR')}</button>
       <button class="set-row" style="width:100%;text-align:left" data-act="orm">${ic('target')}<div class="grow"><b>1RM & % calculator</b><span>estimate max, working weights</span></div>${ic('chevR')}</button>
       <button class="set-row" style="width:100%;text-align:left" data-act="library">${ic('book')}<div class="grow"><b>Exercise library</b><span>${allExercises().length} exercises with guides</span></div>${ic('chevR')}</button>
@@ -73,6 +75,8 @@ export function profileView(el) {
   el.onclick = async e => {
     const t = e.target.closest('[data-act]'); if (!t) return;
     const a = t.dataset.act;
+    if (a === 'avatar') changeAvatar();
+    if (a === 'photos') go('#/photos');
     if (a === 'logout') { if (await confirmSheet({ title: 'Sign out?', ok: 'Sign out' })) { await db.signOut(); } }
     if (a === 'export') { download(`ascend-backup-${iso()}.json`, JSON.stringify({ app: 'ascend', v: 1, exportedAt: new Date().toISOString(), profile: S.profile, sessions: S.sessions, weights: S.weights }, null, 1)); toast('Backup downloaded'); }
     if (a === 'csv') exportCSV();

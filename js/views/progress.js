@@ -72,6 +72,13 @@ export function progressView(el) {
       <div class="tile"><div class="t-h">Total volume<i>${ic('dumbbell')}</i></div><div class="t-v num">${fmtBig(totalVol)}<small>${u}</small></div><div class="t-s">${sess.reduce((a, s) => a + sessionSets(s), 0)} working sets</div></div>
     </div>
 
+    <div class="section-h"><h3>Progress photos</h3><button class="see-all" data-go="#/photos">Open ${ic('chevR')}</button></div>
+    <div class="row-card tap" data-go="#/photos">
+      <div class="thumb ph">${ic('image')}</div>
+      <div class="grow"><b>Track your transformation</b><span>Front · side · back check-ins with before/after</span></div>
+      <button class="icon-btn sm acc" aria-label="Open">${ic('chevR')}</button>
+    </div>
+
     <div class="section-h"><h3>Body weight</h3><button class="btn primary sm" data-logw>${ic('plus')} Log</button></div>
     <div class="card">
       <div class="row between">
@@ -122,7 +129,7 @@ export function progressView(el) {
   drawEx();
 
   el.onclick = e => {
-    const t = e.target.closest('button'); if (!t) return;
+    const t = e.target.closest('button, [data-go]'); if (!t) return;
     if (t.dataset.range) { range = t.dataset.range; refresh(); }
     else if (t.dataset.go) go(t.dataset.go);
     else if (t.matches('[data-logw]')) logWeightSheet();
