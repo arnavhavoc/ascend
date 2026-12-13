@@ -58,12 +58,14 @@ export function scheduleView(el, arg) {
         ${mob.size && wu.every(m => mob.has(m.id)) ? `<span class="status done">${ic('checkCircle')} Completed</span>` : `<span class="status up">${ic('clock')} ${wu.some(m => mob.has(m.id)) ? 'In progress' : 'Upcoming'}</span>`}
         ${ic('chevR')}
       </div>
+      ${day.exercises.some((e, i) => e.ss && (day.exercises[i + 1]?.ss === e.ss)) ? `<div class="ss-explain">${ic('link')}<span><b>Superset</b> = do the paired exercises back-to-back with no rest between them, then rest.</span></div>` : ''}
       ${day.exercises.map((e, i) => {
         const ex = exById(e.exId), done = doneIds.has(e.exId), last = lastPerformance(e.exId);
         const ss = e.ss && (day.exercises[i - 1]?.ss === e.ss || day.exercises[i + 1]?.ss === e.ss);
         return `<div class="plan-row tap" data-ex="${esc(e.exId)}">
           ${thumb(ex)}
-          <div class="grow"><b><span class="badge-n">${i + 1}</span><span class="nm">${esc(ex.name)}</span>${ss ? `<span class="ss-tag">SS ${esc(e.ss)}</span>` : ''}</b>
+          <div class="grow"><b><span class="badge-n">${i + 1}</span><span class="nm">${esc(ex.name)}</span></b>
+            ${ss ? `<span class="ss-line">${ic('link', 'inline')} Superset ${esc(e.ss)} · with ${esc(exById((day.exercises[i - 1]?.ss === e.ss ? day.exercises[i - 1] : day.exercises[i + 1]).exId).name)}</span>` : ''}
             <span>${e.sets} Sets • ${e.repMin}-${e.repMax} Reps${last ? ` · <span class="acc">Last ${fmtNum(Math.max(...last.sets.filter(s => s.type !== 'w').map(s => +s.w || 0)))} ${u}</span>` : ''}</span></div>
           ${done ? `<span class="status done">${ic('checkCircle')}<span class="lbl">Completed</span></span>` : `<span class="status up">${ic('clock')}<span class="lbl">Upcoming</span></span>`}
           ${ic('chevR')}

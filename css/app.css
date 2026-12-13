@@ -231,7 +231,9 @@ textarea.input { resize: vertical; min-height: 80px; }
 .plan-row .grow > span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; padding-left: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-row .grow > span.last { color: var(--acc); }
 .plan-row > svg { color: var(--muted); width: 16px; height: 16px; }
-.ss-tag { font-size: 10px; font-weight: 600; color: var(--acc); border: 1px solid var(--acc-line); padding: 1px 6px; border-radius: 999px; }
+.plan-row .ss-line { display: flex !important; align-items: center; gap: 4px; padding-left: 0 !important; font-size: 11.5px !important; font-weight: 600; color: var(--acc) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-row .ss-line svg { width: 12px; height: 12px; flex: none; }
+.ss-tag { white-space: nowrap; font-size: 10px; font-weight: 600; color: var(--acc); border: 1px solid var(--acc-line); padding: 1px 6px; border-radius: 999px; }
 
 /* program card (Workout list: Strength Training) */
 .prog { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px; align-items: stretch; }
@@ -693,3 +695,7 @@ svg.inline { width: 14px; height: 14px; vertical-align: -2px; }
 /* bottom sheets: no visible bar at all — they're swipe/scroll surfaces */
 .sheet, .sheet * { scrollbar-width: none; }
 .sheet::-webkit-scrollbar, .sheet *::-webkit-scrollbar { display: none; width: 0; }
+
+.ss-explain { display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; margin-bottom: 8px; border-radius: 14px; background: var(--acc-soft); color: var(--muted); font-size: 12px; line-height: 1.4; }
+.ss-explain svg { width: 15px; height: 15px; color: var(--acc); flex: none; margin-top: 1px; }
+.ss-explain b { color: var(--acc); }
