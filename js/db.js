@@ -50,11 +50,13 @@ const ERR = {
   'auth/network-request-failed': 'Network error — check your connection.',
   'auth/too-many-requests': 'Too many attempts. Try again in a minute.',
   'auth/popup-closed-by-user': 'Sign-in popup was closed.',
-  'auth/unauthorized-domain': 'This domain is not authorised. Add it in Firebase → Authentication → Settings → Authorized domains.',
+  'auth/unauthorized-domain': 'DOMAIN', // filled in by errMsg with the actual hostname
   'auth/operation-not-allowed': 'This sign-in method is disabled in the Firebase console.',
   'auth/configuration-not-found': 'Sign-in is not set up yet. In Firebase → Authentication, click "Get started" and enable Email/Password.',
 };
-export const errMsg = e => ERR[e?.code] || e?.message || String(e);
+export const errMsg = e => e?.code === 'auth/unauthorized-domain'
+  ? `"${location.hostname}" is not authorised for sign-in. Add it in Firebase → Authentication → Settings → Authorized domains.`
+  : ERR[e?.code] || e?.message || String(e);
 
 let pendingName = null; // name typed at sign-up, used before Firebase finishes saving displayName
 const mapUser = u => u && { uid: u.uid, email: u.email || '', name: u.displayName || pendingName || (u.email || 'Athlete').split('@')[0] };

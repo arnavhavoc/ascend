@@ -42,6 +42,9 @@ nav.addEventListener('click', e => {
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.active && location.hash.startsWith('#/workout')) keepAwake(true); });
 
+// Firebase authorises "localhost" but not "127.0.0.1" — switch so local testing (e.g. Live Server) just works.
+if (location.hostname === '127.0.0.1') location.replace(location.href.replace('//127.0.0.1', '//localhost'));
+
 (async function boot() {
   await db.init();
   let first = true;
