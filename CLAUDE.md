@@ -64,7 +64,7 @@ tools/build-icons.mjs       regenerates js/icons.js from Hugeicons via the Iconi
 - **Syntax check:** `for f in js/*.js js/views/*.js sw.js; do node --check "$f"; done` — note `node --check` does NOT catch duplicate `const` declarations in ES modules; also load the app in a browser and confirm `import('/js/app.js')` resolves.
 - **Add or rename a built-in exercise:** edit `IDS`, `NAMES` and `CUES` in `tools/build-exercises.mjs`, then run `node tools/build-exercises.mjs <path to free-exercise-db dist/exercises.json>`.
 - **Change the default routine:** edit `js/routine.js`. This only affects new accounts; existing users edit theirs in the Plan tab.
-- **After any shipped change:** bump `V` in `sw.js` (`ascend-vN`). If you add a new JS file, add it to the `SHELL` list there.
+- **After any shipped change:** bump `V` in `sw.js` (`ascend-vN`) and the `?v=N` on the stylesheet link in `index.html`. If you add a new JS file, add it to the `SHELL` list there. The SW fetches same-origin files with `cache: "no-cache"` so the Pages HTTP cache (10 min) never serves stale code.
 - **Adding a screen:** create `js/views/x.js`, register it in `app.js` with `route('x', view, { tab })`, and link to it via `#/x`.
 
 ## Design language

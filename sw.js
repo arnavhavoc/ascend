@@ -1,5 +1,5 @@
 // Offline support: app shell = network-first (so updates land immediately), images = cache-first.
-const V = 'ascend-v9';
+const V = 'ascend-v10';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'icons/icon.svg',
   'js/app.js', 'js/db.js', 'js/store.js', 'js/router.js', 'js/ui.js', 'js/icons.js', 'js/util.js', 'js/charts.js',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin === location.origin || url.hostname === 'fonts.googleapis.com' || url.hostname === 'www.gstatic.com') {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, url.origin === location.origin ? { cache: "no-cache" } : {}).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(req, cp)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
